@@ -168,5 +168,94 @@ namespace GestionInventaire.Services
 
             return equipements;
         }
+
+        // US07 - Modifier l'etat d'un equipement
+        public string ModifierEtatEquipement(string idEquipement,
+                                             int idUtilisateur,
+                                             string nouvelEtat)
+        {
+            if (nouvelEtat != "Disponible" &&
+                nouvelEtat != "En maintenance" &&
+                nouvelEtat != "Hors service")
+            {
+                return "Etat invalide.";
+            }
+
+            using SqliteConnection connexion = Database.GetConnection();
+            connexion.Open();
+            using SqliteTransaction transaction = connexion.BeginTransaction();
+            using SqliteCommand commande = connexion.CreateCommand();
+            commande.Transaction = transaction;
+
+            // 1. Verifier le role de l'utilisateur
+            commande.CommandText = @"
+                SELECT COUNT(*) FROM Utilisateurs
+                WHERE IdUtilisateur = @idUtilisateur
+                  AND Role = 'Technicien';";
+            commande.Parameters.AddWithValue("@idUtilisateur", idUtilisateur);
+
+            if (Convert.ToInt32(commande.ExecuteScalar()) == 0)
+            {
+                return "Operation reservee aux techniciens.";
+            }
+
+            // 2. Recuperer l'ancien etat
+            commande.Parameters.Clear();
+            commande.CommandText = @"
+                SELECT Etat FROM Equipements
+                WHERE IdEquipement = @idEquipement;";
+            commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+            string? ancienEtat = commande.ExecuteScalar() as string;
+
+            if (ancienEtat == null)
+            {
+                return "Equipement introuvable.";
+            }
+
+            // 3. Verifier l'absence de pret actif
+            commande.CommandText = @"
+                SELECT COUNT(*) FROM Prets
+                WHERE IdEquipement = @idEquipement
+                  AND DateRetourReelle IS NULL;";
+
+            if (Convert.ToInt32(commande.ExecuteScalar()) > 0 ||
+                ancienEtat == "Prêté")
+            {
+                return "Impossible de modifier un equipement prete.";
+            }
+
+            if (ancienEtat == nouvelEtat)
+            {
+                return "L'equipement possede deja cet etat.";
+            }
+
+            // 4. Modifier l'etat et la disponibilite
+            commande.CommandText = @"
+                UPDATE Equipements
+                SET Etat = @nouvelEtat,
+                    Disponibilite = @disponibilite
+                WHERE IdEquipement = @idEquipement;";
+            commande.Parameters.AddWithValue("@nouvelEtat", nouvelEtat);
+            commande.Parameters.AddWithValue("@disponibilite",
+                nouvelEtat == "Disponible" ? 1 : 0);
+            commande.ExecuteNonQuery();
+
+            // 5. Enregistrer le changement dans l'historique
+            commande.Parameters.Clear();
+            commande.CommandText = @"
+                INSERT INTO ChangementsEtat
+                    (AncienEtat, NouvelEtat, DateChangement, IdEquipement)
+                VALUES
+                    (@ancienEtat, @nouvelEtat, @dateChangement, @idEquipement);";
+            commande.Parameters.AddWithValue("@ancienEtat", ancienEtat);
+            commande.Parameters.AddWithValue("@nouvelEtat", nouvelEtat);
+            commande.Parameters.AddWithValue("@dateChangement",
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+            commande.ExecuteNonQuery();
+
+            transaction.Commit();
+            return "Etat de l'equipement modifie avec succes.";
+        }
     }
 }
