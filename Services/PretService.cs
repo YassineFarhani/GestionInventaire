@@ -5,6 +5,7 @@ namespace GestionInventaire.Services
 {
     public class PretService
     {
+        // US04 - Enregistrer un pret
         public string EnregistrerPret(
             string idEquipement,
             int idEtudiant,
@@ -162,6 +163,75 @@ namespace GestionInventaire.Services
             transaction.Commit();
 
             return "Pret enregistre avec succes.";
+        }
+
+        // US05 - Consulter les prets en cours
+        public List<(int IdPret,
+                     int IdEtudiant,
+                     string NomEtudiant,
+                     string IdEquipement,
+                     string NomEquipement,
+                     string DatePret,
+                     string DateRetourPrevue,
+                     string NomUtilisateur)> ConsulterPretsEnCours()
+        {
+            var prets = new List<(int IdPret,
+                                  int IdEtudiant,
+                                  string NomEtudiant,
+                                  string IdEquipement,
+                                  string NomEquipement,
+                                  string DatePret,
+                                  string DateRetourPrevue,
+                                  string NomUtilisateur)>();
+
+            using SqliteConnection connexion =
+                Database.GetConnection();
+
+            connexion.Open();
+
+            string sql = @"
+                SELECT P.IdPret,
+                       ET.IdEtudiant,
+                       ET.Nom,
+                       EQ.IdEquipement,
+                       EQ.Nom,
+                       P.DatePret,
+                       P.DateRetourPrevue,
+                       U.Nom
+                FROM Prets P
+                INNER JOIN Etudiants ET
+                    ON P.IdEtudiant = ET.IdEtudiant
+                INNER JOIN Equipements EQ
+                    ON P.IdEquipement = EQ.IdEquipement
+                INNER JOIN Utilisateurs U
+                    ON P.IdUtilisateur = U.IdUtilisateur
+                WHERE P.DateRetourReelle IS NULL
+                ORDER BY P.DateRetourPrevue;
+            ";
+
+            using SqliteCommand commande =
+                connexion.CreateCommand();
+
+            commande.CommandText = sql;
+
+            using SqliteDataReader lecteur =
+                commande.ExecuteReader();
+
+            while (lecteur.Read())
+            {
+                prets.Add((
+                    lecteur.GetInt32(0),
+                    lecteur.GetInt32(1),
+                    lecteur.GetString(2),
+                    lecteur.GetString(3),
+                    lecteur.GetString(4),
+                    lecteur.GetString(5),
+                    lecteur.GetString(6),
+                    lecteur.GetString(7)
+                ));
+            }
+
+            return prets;
         }
     }
 }
