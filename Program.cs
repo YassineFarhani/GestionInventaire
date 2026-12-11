@@ -17,6 +17,8 @@ namespace GestionInventaire
 
             EquipementService service = new EquipementService();
 
+            // US01 - Rechercher un equipement
+
             Console.WriteLine();
             Console.WriteLine("RECHERCHE D'UN EQUIPEMENT");
             Console.WriteLine("-------------------------------");
@@ -37,25 +39,64 @@ namespace GestionInventaire
             if (resultats.Count == 0)
             {
                 Console.WriteLine("Aucun equipement trouve.");
+                return;
             }
-            else
-            {
-                Console.WriteLine();
-                Console.WriteLine(
-                    "Nombre de resultats : " + resultats.Count);
 
-                foreach (Equipement equipement in resultats)
-                {
-                    Console.WriteLine("-------------------------------");
-                    Console.WriteLine("Identifiant : " + equipement.IdEquipement);
-                    Console.WriteLine("Nom : " + equipement.Nom);
-                    Console.WriteLine("Modele : " + equipement.Modele);
-                    Console.WriteLine("Categorie : " + equipement.Categorie.Nom);
-                    Console.WriteLine("Etat : " + equipement.Etat);
-                    Console.WriteLine("Disponible : " +
-                        (equipement.Disponibilite ? "Oui" : "Non"));
-                }
+            Console.WriteLine();
+            Console.WriteLine(
+                "Nombre de resultats : " + resultats.Count);
+
+            foreach (Equipement equipement in resultats)
+            {
+                Console.WriteLine("-------------------------------");
+                Console.WriteLine("Identifiant : " + equipement.IdEquipement);
+                Console.WriteLine("Nom : " + equipement.Nom);
+                Console.WriteLine("Modele : " + equipement.Modele);
+                Console.WriteLine("Categorie : " + equipement.Categorie.Nom);
+                Console.WriteLine("Etat : " + equipement.Etat);
+                Console.WriteLine("Disponible : " +
+                    (equipement.Disponibilite ? "Oui" : "Non"));
             }
+
+            // US02 - Consulter la fiche d'un equipement
+
+            Console.WriteLine();
+            Console.WriteLine("CONSULTATION D'UNE FICHE");
+            Console.WriteLine("-------------------------------");
+
+            Console.Write("Entrer l'identifiant de l'equipement : ");
+
+            string idEquipement = Console.ReadLine() ?? "";
+
+            if (string.IsNullOrWhiteSpace(idEquipement))
+            {
+                Console.WriteLine("Veuillez saisir un identifiant.");
+                return;
+            }
+
+            Equipement? fiche =
+                service.ConsulterFicheEquipement(idEquipement.Trim());
+
+            if (fiche == null)
+            {
+                Console.WriteLine("Equipement introuvable.");
+                return;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("================================");
+            Console.WriteLine("     FICHE DE L'EQUIPEMENT");
+            Console.WriteLine("================================");
+
+            Console.WriteLine("Identifiant : " + fiche.IdEquipement);
+            Console.WriteLine("Nom : " + fiche.Nom);
+            Console.WriteLine("Modele : " + fiche.Modele);
+            Console.WriteLine("Categorie : " + fiche.Categorie.Nom);
+            Console.WriteLine("Etat : " + fiche.Etat);
+            Console.WriteLine("Disponible : " +
+                (fiche.Disponibilite ? "Oui" : "Non"));
+
+            Console.WriteLine("================================");
         }
     }
 }
