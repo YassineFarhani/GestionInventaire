@@ -1,0 +1,64 @@
+﻿using Microsoft.Data.Sqlite;
+using GestionInventaire.Data;
+using GestionInventaire.Models;
+
+namespace GestionInventaire.Services
+{
+    public class EquipementService
+    {
+        public List<Equipement> RechercherEquipement(string recherche)
+        {
+            List<Equipement> equipements = new List<Equipement>();
+
+            using SqliteConnection connexion = Database.GetConnection();
+
+            connexion.Open();
+
+            string sql = @"
+                SELECT E.IdEquipement,
+                       E.Nom,
+                       E.Modele,
+                       E.Etat,
+                       E.Disponibilite,
+                       C.IdCategorie,
+                       C.Nom AS NomCategorie
+                FROM Equipements E
+                INNER JOIN Categories C
+                    ON E.IdCategorie = C.IdCategorie
+                WHERE E.IdEquipement LIKE @recherche
+                   OR E.Nom LIKE @recherche
+                ORDER BY E.Nom;
+            ";
+
+            using SqliteCommand commande = connexion.CreateCommand();
+
+            commande.CommandText = sql;
+
+            commande.Parameters.AddWithValue(
+                "@recherche", "%" + recherche + "%");
+
+            using SqliteDataReader lecteur = commande.ExecuteReader();
+
+            while (lecteur.Read())
+            {
+                Categorie categorie = new Categorie(
+                    lecteur.GetInt32(5),
+                    lecteur.GetString(6)
+                );
+
+                Equipement equipement = new Equipement(
+                    lecteur.GetString(0),
+                    lecteur.GetString(1),
+                    lecteur.GetString(2),
+                    lecteur.GetString(3),
+                    lecteur.GetBoolean(4),
+                    categorie
+                );
+
+                equipements.Add(equipement);
+            }
+
+            return equipements;
+        }
+    }
+}
