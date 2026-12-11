@@ -233,5 +233,120 @@ namespace GestionInventaire.Services
 
             return prets;
         }
+
+        // US06 - Enregistrer un retour
+        public string EnregistrerRetour(
+            int idPret,
+            string nouvelEtat)
+        {
+            if (nouvelEtat != "Disponible" &&
+                nouvelEtat != "En maintenance" &&
+                nouvelEtat != "Hors service")
+            {
+                return "Etat de l'equipement invalide.";
+            }
+
+            DateTime dateRetourReelle = DateTime.Now;
+
+            using SqliteConnection connexion =
+                Database.GetConnection();
+
+            connexion.Open();
+
+            using SqliteTransaction transaction =
+                connexion.BeginTransaction();
+
+            using SqliteCommand commande =
+                connexion.CreateCommand();
+
+            commande.Transaction = transaction;
+
+            // 1. Verifier l'existence du pret
+            commande.CommandText = @"
+                SELECT COUNT(*)
+                FROM Prets
+                WHERE IdPret = @idPret;
+            ";
+
+            commande.Parameters.AddWithValue(
+                "@idPret", idPret);
+
+            if (Convert.ToInt32(commande.ExecuteScalar()) == 0)
+            {
+                return "Pret introuvable.";
+            }
+
+            // 2. Recuperer l'equipement du pret actif
+            commande.CommandText = @"
+                SELECT IdEquipement
+                FROM Prets
+                WHERE IdPret = @idPret
+                  AND DateRetourReelle IS NULL;
+            ";
+
+            object? resultat = commande.ExecuteScalar();
+
+            if (resultat == null || resultat == DBNull.Value)
+            {
+                return "Le retour de ce pret a deja ete enregistre.";
+            }
+
+            string idEquipement = resultat.ToString()!;
+
+            // 3. Enregistrer la date de retour reelle
+            commande.Parameters.Clear();
+
+            commande.CommandText = @"
+                UPDATE Prets
+                SET DateRetourReelle = @dateRetourReelle
+                WHERE IdPret = @idPret
+                  AND DateRetourReelle IS NULL;
+            ";
+
+            commande.Parameters.AddWithValue(
+                "@dateRetourReelle",
+                dateRetourReelle.ToString("yyyy-MM-dd HH:mm:ss"));
+
+            commande.Parameters.AddWithValue(
+                "@idPret", idPret);
+
+            if (commande.ExecuteNonQuery() != 1)
+            {
+                return "Impossible d'enregistrer le retour.";
+            }
+
+            // 4. Determiner la disponibilite
+            int disponibilite =
+                nouvelEtat == "Disponible" ? 1 : 0;
+
+            // 5. Actualiser l'etat de l'equipement
+            commande.Parameters.Clear();
+
+            commande.CommandText = @"
+                UPDATE Equipements
+                SET Etat = @nouvelEtat,
+                    Disponibilite = @disponibilite
+                WHERE IdEquipement = @idEquipement;
+            ";
+
+            commande.Parameters.AddWithValue(
+                "@nouvelEtat", nouvelEtat);
+
+            commande.Parameters.AddWithValue(
+                "@disponibilite", disponibilite);
+
+            commande.Parameters.AddWithValue(
+                "@idEquipement", idEquipement);
+
+            if (commande.ExecuteNonQuery() != 1)
+            {
+                return "Impossible de modifier l'equipement.";
+            }
+
+            // 6. Valider la transaction
+            transaction.Commit();
+
+            return "Retour enregistre avec succes.";
+        }
     }
 }
