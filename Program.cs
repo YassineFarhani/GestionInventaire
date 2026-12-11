@@ -1,5 +1,4 @@
-﻿
-using GestionInventaire.Data;
+﻿using GestionInventaire.Data;
 using GestionInventaire.Models;
 using GestionInventaire.Services;
 
@@ -29,6 +28,7 @@ namespace GestionInventaire
                 Console.WriteLine("2. Consulter la fiche d'un equipement");
                 Console.WriteLine("3. Filtrer les equipements");
                 Console.WriteLine("4. Enregistrer un pret");
+                Console.WriteLine("5. Consulter les prets en cours");
                 Console.WriteLine("0. Quitter");
                 Console.WriteLine("====================================");
 
@@ -51,6 +51,10 @@ namespace GestionInventaire
 
                     case "4":
                         EnregistrerPret(pretService);
+                        break;
+
+                    case "5":
+                        ConsulterPretsEnCours(pretService);
                         break;
 
                     case "0":
@@ -206,6 +210,62 @@ namespace GestionInventaire
             {
                 Console.WriteLine(
                     "Erreur lors de l'enregistrement du pret.");
+            }
+        }
+
+        // US05 - Consulter les prets en cours
+        static void ConsulterPretsEnCours(PretService service)
+        {
+            Console.WriteLine();
+            Console.WriteLine("CONSULTATION DES PRETS EN COURS");
+            Console.WriteLine("--------------------------------");
+
+            try
+            {
+                var prets = service.ConsulterPretsEnCours();
+
+                if (prets.Count == 0)
+                {
+                    Console.WriteLine("Aucun pret en cours.");
+                    return;
+                }
+
+                Console.WriteLine(
+                    "Nombre de prets en cours : " + prets.Count);
+
+                foreach (var pret in prets)
+                {
+                    Console.WriteLine("--------------------------------");
+
+                    Console.WriteLine(
+                        "Identifiant du pret : " + pret.IdPret);
+
+                    Console.WriteLine(
+                        "Identifiant etudiant : " + pret.IdEtudiant);
+
+                    Console.WriteLine(
+                        "Nom etudiant : " + pret.NomEtudiant);
+
+                    Console.WriteLine(
+                        "Identifiant equipement : " + pret.IdEquipement);
+
+                    Console.WriteLine(
+                        "Nom equipement : " + pret.NomEquipement);
+
+                    Console.WriteLine(
+                        "Date du pret : " + pret.DatePret);
+
+                    Console.WriteLine(
+                        "Date de retour prevue : " + pret.DateRetourPrevue);
+
+                    Console.WriteLine(
+                        "Utilisateur : " + pret.NomUtilisateur);
+                }
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                Console.WriteLine(
+                    "Erreur lors de la consultation des prets.");
             }
         }
 
