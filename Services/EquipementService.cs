@@ -60,5 +60,55 @@ namespace GestionInventaire.Services
 
             return equipements;
         }
+        public Equipement? ConsulterFicheEquipement(string idEquipement)
+        {
+            using SqliteConnection connexion = Database.GetConnection();
+
+            connexion.Open();
+
+            string sql = @"
+        SELECT E.IdEquipement,
+               E.Nom,
+               E.Modele,
+               E.Etat,
+               E.Disponibilite,
+               C.IdCategorie,
+               C.Nom AS NomCategorie
+        FROM Equipements E
+        INNER JOIN Categories C
+            ON E.IdCategorie = C.IdCategorie
+        WHERE E.IdEquipement = @idEquipement;
+    ";
+
+            using SqliteCommand commande = connexion.CreateCommand();
+
+            commande.CommandText = sql;
+
+            commande.Parameters.AddWithValue(
+                "@idEquipement", idEquipement);
+
+            using SqliteDataReader lecteur = commande.ExecuteReader();
+
+            if (lecteur.Read())
+            {
+                Categorie categorie = new Categorie(
+                    lecteur.GetInt32(5),
+                    lecteur.GetString(6)
+                );
+
+                Equipement equipement = new Equipement(
+                    lecteur.GetString(0),
+                    lecteur.GetString(1),
+                    lecteur.GetString(2),
+                    lecteur.GetString(3),
+                    lecteur.GetBoolean(4),
+                    categorie
+                );
+
+                return equipement;
+            }
+
+            return null;
+        }
     }
 }
