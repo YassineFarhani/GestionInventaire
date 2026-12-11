@@ -11,6 +11,8 @@ namespace GestionInventaire
             Console.WriteLine("================================");
 
             Database.Initialiser();
+
+            DatabaseSeeder.InsererDonnees();
         }
     }
 }
