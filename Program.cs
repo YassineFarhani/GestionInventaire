@@ -1,4 +1,5 @@
-﻿using GestionInventaire.Data;
+﻿
+using GestionInventaire.Data;
 using GestionInventaire.Models;
 using GestionInventaire.Services;
 
@@ -16,6 +17,7 @@ namespace GestionInventaire
             DatabaseSeeder.InsererDonnees();
 
             EquipementService service = new EquipementService();
+            PretService pretService = new PretService();
 
             string choix;
 
@@ -26,6 +28,7 @@ namespace GestionInventaire
                 Console.WriteLine("1. Rechercher un equipement");
                 Console.WriteLine("2. Consulter la fiche d'un equipement");
                 Console.WriteLine("3. Filtrer les equipements");
+                Console.WriteLine("4. Enregistrer un pret");
                 Console.WriteLine("0. Quitter");
                 Console.WriteLine("====================================");
 
@@ -44,6 +47,10 @@ namespace GestionInventaire
 
                     case "3":
                         FiltrerEquipements(service);
+                        break;
+
+                    case "4":
+                        EnregistrerPret(pretService);
                         break;
 
                     case "0":
@@ -135,6 +142,71 @@ namespace GestionInventaire
                 );
 
             AfficherResultats(resultats);
+        }
+
+        // US04 - Enregistrer un pret
+        static void EnregistrerPret(PretService service)
+        {
+            Console.WriteLine();
+            Console.WriteLine("ENREGISTREMENT D'UN PRET");
+            Console.WriteLine("-------------------------------");
+
+            Console.Write("Identifiant de l'equipement : ");
+            string idEquipement = Console.ReadLine() ?? "";
+
+            if (string.IsNullOrWhiteSpace(idEquipement))
+            {
+                Console.WriteLine("Identifiant obligatoire.");
+                return;
+            }
+
+            Console.Write("Identifiant de l'etudiant : ");
+
+            if (!int.TryParse(
+                Console.ReadLine(), out int idEtudiant))
+            {
+                Console.WriteLine("Identifiant etudiant invalide.");
+                return;
+            }
+
+            Console.Write("Identifiant de l'utilisateur : ");
+
+            if (!int.TryParse(
+                Console.ReadLine(), out int idUtilisateur))
+            {
+                Console.WriteLine("Identifiant utilisateur invalide.");
+                return;
+            }
+
+            Console.Write("Date de retour prevue (AAAA-MM-JJ) : ");
+
+            if (!DateTime.TryParseExact(
+                Console.ReadLine(),
+                "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out DateTime dateRetourPrevue))
+            {
+                Console.WriteLine("Date invalide.");
+                return;
+            }
+
+            try
+            {
+                string resultat = service.EnregistrerPret(
+                    idEquipement.Trim(),
+                    idEtudiant,
+                    idUtilisateur,
+                    dateRetourPrevue
+                );
+
+                Console.WriteLine(resultat);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                Console.WriteLine(
+                    "Erreur lors de l'enregistrement du pret.");
+            }
         }
 
         // Affichage d'une liste d'equipements
