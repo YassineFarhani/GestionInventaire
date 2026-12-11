@@ -29,6 +29,7 @@ namespace GestionInventaire
                 Console.WriteLine("3. Filtrer les equipements");
                 Console.WriteLine("4. Enregistrer un pret");
                 Console.WriteLine("5. Consulter les prets en cours");
+                Console.WriteLine("6. Enregistrer un retour");
                 Console.WriteLine("0. Quitter");
                 Console.WriteLine("====================================");
 
@@ -55,6 +56,10 @@ namespace GestionInventaire
 
                     case "5":
                         ConsulterPretsEnCours(pretService);
+                        break;
+
+                    case "6":
+                        EnregistrerRetour(pretService);
                         break;
 
                     case "0":
@@ -266,6 +271,68 @@ namespace GestionInventaire
             {
                 Console.WriteLine(
                     "Erreur lors de la consultation des prets.");
+            }
+        }
+
+        // US06 - Enregistrer un retour
+        static void EnregistrerRetour(PretService service)
+        {
+            Console.WriteLine();
+            Console.WriteLine("ENREGISTREMENT D'UN RETOUR");
+            Console.WriteLine("--------------------------------");
+
+            Console.Write("Identifiant du pret : ");
+
+            if (!int.TryParse(
+                Console.ReadLine(), out int idPret) || idPret <= 0)
+            {
+                Console.WriteLine("Identifiant du pret invalide.");
+                return;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Etat de l'equipement retourne :");
+            Console.WriteLine("1. Disponible");
+            Console.WriteLine("2. En maintenance");
+            Console.WriteLine("3. Hors service");
+
+            Console.Write("Votre choix : ");
+
+            string choixEtat = Console.ReadLine() ?? "";
+            string nouvelEtat;
+
+            switch (choixEtat)
+            {
+                case "1":
+                    nouvelEtat = "Disponible";
+                    break;
+
+                case "2":
+                    nouvelEtat = "En maintenance";
+                    break;
+
+                case "3":
+                    nouvelEtat = "Hors service";
+                    break;
+
+                default:
+                    Console.WriteLine("Choix invalide.");
+                    return;
+            }
+
+            try
+            {
+                string resultat = service.EnregistrerRetour(
+                    idPret,
+                    nouvelEtat
+                );
+
+                Console.WriteLine(resultat);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                Console.WriteLine(
+                    "Erreur lors de l'enregistrement du retour.");
             }
         }
 
