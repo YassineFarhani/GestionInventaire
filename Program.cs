@@ -31,6 +31,7 @@ namespace GestionInventaire
                 Console.WriteLine("5. Consulter les prets en cours");
                 Console.WriteLine("6. Enregistrer un retour");
                 Console.WriteLine("7. Modifier l'etat d'un equipement");
+                Console.WriteLine("8. Signaler un equipement defectueux");
                 Console.WriteLine("0. Quitter");
                 Console.WriteLine("====================================");
 
@@ -65,6 +66,10 @@ namespace GestionInventaire
 
                     case "7":
                         ModifierEtatEquipement(service);
+                        break;
+
+                    case "8":
+                        SignalerEquipement(service);
                         break;
 
                     case "0":
@@ -430,6 +435,46 @@ namespace GestionInventaire
             Console.WriteLine("Etat : " + equipement.Etat);
             Console.WriteLine("Disponible : " +
                 (equipement.Disponibilite ? "Oui" : "Non"));
+        }
+        // US08 - Signaler un equipement defectueux
+        static void SignalerEquipement(EquipementService service)
+        {
+            Console.WriteLine();
+            Console.WriteLine("SIGNALEMENT D'UN EQUIPEMENT DEFECTUEUX");
+            Console.WriteLine("-------------------------------");
+
+            Console.Write("Identifiant de l'equipement : ");
+            string idEquipement = Console.ReadLine() ?? "";
+            if (string.IsNullOrWhiteSpace(idEquipement))
+            {
+                Console.WriteLine("Identifiant obligatoire.");
+                return;
+            }
+
+            Console.Write("Identifiant de l'utilisateur : ");
+            if (!int.TryParse(Console.ReadLine(), out int idUtilisateur))
+            {
+                Console.WriteLine("Identifiant utilisateur invalide.");
+                return;
+            }
+
+            Console.Write("Description du defaut : ");
+            string description = Console.ReadLine() ?? "";
+            if (string.IsNullOrWhiteSpace(description))
+            {
+                Console.WriteLine("Description obligatoire.");
+                return;
+            }
+
+            try
+            {
+                Console.WriteLine(service.SignalerEquipement(
+                    idEquipement.Trim(), idUtilisateur, description.Trim()));
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                Console.WriteLine("Erreur lors de l'enregistrement du signalement.");
+            }
         }
     }
 }

@@ -257,5 +257,51 @@ namespace GestionInventaire.Services
             transaction.Commit();
             return "Etat de l'equipement modifie avec succes.";
         }
+        // US08 - Signaler un equipement defectueux
+        public string SignalerEquipement(string idEquipement,
+                                         int idUtilisateur,
+                                         string description)
+        {
+            if (string.IsNullOrWhiteSpace(description))
+                return "Description obligatoire.";
+
+            using SqliteConnection connexion = Database.GetConnection();
+            connexion.Open();
+            using SqliteTransaction transaction = connexion.BeginTransaction();
+            using SqliteCommand commande = connexion.CreateCommand();
+            commande.Transaction = transaction;
+
+            commande.CommandText = @"
+                SELECT COUNT(*) FROM Equipements
+                WHERE IdEquipement = @idEquipement;";
+            commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+            if (Convert.ToInt32(commande.ExecuteScalar()) == 0)
+                return "Equipement introuvable.";
+
+            commande.Parameters.Clear();
+            commande.CommandText = @"
+                SELECT COUNT(*) FROM Utilisateurs
+                WHERE IdUtilisateur = @idUtilisateur
+                  AND Role IN ('Technicien', 'Professeur');";
+            commande.Parameters.AddWithValue("@idUtilisateur", idUtilisateur);
+            if (Convert.ToInt32(commande.ExecuteScalar()) == 0)
+                return "Utilisateur introuvable ou non autorise.";
+
+            commande.Parameters.Clear();
+            commande.CommandText = @"
+                INSERT INTO Signalements
+                    (Description, DateSignalement, IdEquipement, IdUtilisateur)
+                VALUES
+                    (@description, @dateSignalement, @idEquipement, @idUtilisateur);";
+            commande.Parameters.AddWithValue("@description", description.Trim());
+            commande.Parameters.AddWithValue("@dateSignalement",
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+            commande.Parameters.AddWithValue("@idUtilisateur", idUtilisateur);
+            commande.ExecuteNonQuery();
+            transaction.Commit();
+
+            return "Signalement enregistre avec succes.";
+        }
     }
 }
