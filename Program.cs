@@ -30,6 +30,7 @@ namespace GestionInventaire
                 Console.WriteLine("4. Enregistrer un pret");
                 Console.WriteLine("5. Consulter les prets en cours");
                 Console.WriteLine("6. Enregistrer un retour");
+                Console.WriteLine("7. Modifier l'etat d'un equipement");
                 Console.WriteLine("0. Quitter");
                 Console.WriteLine("====================================");
 
@@ -60,6 +61,10 @@ namespace GestionInventaire
 
                     case "6":
                         EnregistrerRetour(pretService);
+                        break;
+
+                    case "7":
+                        ModifierEtatEquipement(service);
                         break;
 
                     case "0":
@@ -333,6 +338,64 @@ namespace GestionInventaire
             {
                 Console.WriteLine(
                     "Erreur lors de l'enregistrement du retour.");
+            }
+        }
+
+        // US07 - Modifier l'etat d'un equipement
+        static void ModifierEtatEquipement(EquipementService service)
+        {
+            Console.WriteLine();
+            Console.WriteLine("MODIFICATION DE L'ETAT D'UN EQUIPEMENT");
+            Console.WriteLine("--------------------------------");
+
+            Console.Write("Identifiant de l'equipement : ");
+            string idEquipement = Console.ReadLine() ?? "";
+
+            if (string.IsNullOrWhiteSpace(idEquipement))
+            {
+                Console.WriteLine("Identifiant obligatoire.");
+                return;
+            }
+
+            Console.Write("Identifiant du technicien : ");
+            if (!int.TryParse(Console.ReadLine(), out int idUtilisateur))
+            {
+                Console.WriteLine("Identifiant utilisateur invalide.");
+                return;
+            }
+
+            Console.WriteLine("Nouvel etat :");
+            Console.WriteLine("1. Disponible");
+            Console.WriteLine("2. En maintenance");
+            Console.WriteLine("3. Hors service");
+            Console.Write("Votre choix : ");
+
+            string nouvelEtat;
+            switch (Console.ReadLine())
+            {
+                case "1":
+                    nouvelEtat = "Disponible";
+                    break;
+                case "2":
+                    nouvelEtat = "En maintenance";
+                    break;
+                case "3":
+                    nouvelEtat = "Hors service";
+                    break;
+                default:
+                    Console.WriteLine("Choix invalide.");
+                    return;
+            }
+
+            try
+            {
+                string resultat = service.ModifierEtatEquipement(
+                    idEquipement.Trim(), idUtilisateur, nouvelEtat);
+                Console.WriteLine(resultat);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                Console.WriteLine("Erreur lors de la modification de l'etat.");
             }
         }
 
