@@ -32,6 +32,7 @@ namespace GestionInventaire
                 Console.WriteLine("6. Enregistrer un retour");
                 Console.WriteLine("7. Modifier l'etat d'un equipement");
                 Console.WriteLine("8. Signaler un equipement defectueux");
+                Console.WriteLine("9. Consulter l'historique d'un equipement");
                 Console.WriteLine("0. Quitter");
                 Console.WriteLine("====================================");
 
@@ -70,6 +71,10 @@ namespace GestionInventaire
 
                     case "8":
                         SignalerEquipement(service);
+                        break;
+
+                    case "9":
+                        ConsulterHistorique(service);
                         break;
 
                     case "0":
@@ -476,5 +481,56 @@ namespace GestionInventaire
                 Console.WriteLine("Erreur lors de l'enregistrement du signalement.");
             }
         }
+
+        // US09 - Consulter l'historique d'un equipement
+        static void ConsulterHistorique(EquipementService service)
+        {
+            Console.WriteLine();
+            Console.WriteLine("CONSULTATION DE L'HISTORIQUE");
+            Console.WriteLine("--------------------------------");
+            Console.Write("Identifiant de l'equipement : ");
+            string idEquipement = Console.ReadLine() ?? "";
+
+            if (string.IsNullOrWhiteSpace(idEquipement))
+            {
+                Console.WriteLine("Identifiant obligatoire.");
+                return;
+            }
+
+            try
+            {
+                Equipement? equipement =
+                    service.ConsulterFicheEquipement(idEquipement.Trim());
+
+                if (equipement == null)
+                {
+                    Console.WriteLine("Equipement introuvable.");
+                    return;
+                }
+
+                AfficherEquipement(equipement);
+                var historique = service.ConsulterHistorique(equipement.IdEquipement);
+
+                if (historique.Count == 0)
+                {
+                    Console.WriteLine("Aucun historique disponible.");
+                    return;
+                }
+
+                foreach (var evenement in historique)
+                {
+                    Console.WriteLine("--------------------------------");
+                    Console.WriteLine("Date : " + evenement.Date);
+                    Console.WriteLine("Type : " + evenement.Type);
+                    Console.WriteLine("Details : " + evenement.Details);
+                    Console.WriteLine("Utilisateur : " + evenement.Utilisateur);
+                }
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                Console.WriteLine("Erreur lors de la consultation de l'historique.");
+            }
+        }
+
     }
 }
