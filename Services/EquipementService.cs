@@ -303,5 +303,69 @@ namespace GestionInventaire.Services
 
             return "Signalement enregistre avec succes.";
         }
+
+        // US09 - Consulter l'historique d'un equipement
+        public List<(string Date, string Type, string Details,
+                     string Utilisateur)> ConsulterHistorique(string idEquipement)
+        {
+            var historique = new List<(string Date, string Type,
+                                      string Details, string Utilisateur)>();
+
+            using SqliteConnection connexion = Database.GetConnection();
+            connexion.Open();
+
+            string sql = @"
+                SELECT P.DatePret AS DateEvenement,
+                       'Pret' AS TypeEvenement,
+                       'Pret #' || P.IdPret || ' - Etudiant : ' || ET.Nom ||
+                       ' - Retour prevu : ' || P.DateRetourPrevue AS Details,
+                       U.Nom AS Utilisateur
+                FROM Prets P
+                INNER JOIN Etudiants ET ON P.IdEtudiant = ET.IdEtudiant
+                INNER JOIN Utilisateurs U ON P.IdUtilisateur = U.IdUtilisateur
+                WHERE P.IdEquipement = @idEquipement
+
+                UNION ALL
+
+                SELECT P.DateRetourReelle, 'Retour',
+                       'Pret #' || P.IdPret || ' - Etudiant : ' || ET.Nom,
+                       'Non enregistre'
+                FROM Prets P
+                INNER JOIN Etudiants ET ON P.IdEtudiant = ET.IdEtudiant
+                WHERE P.IdEquipement = @idEquipement
+                  AND P.DateRetourReelle IS NOT NULL
+
+                UNION ALL
+
+                SELECT S.DateSignalement, 'Signalement', S.Description, U.Nom
+                FROM Signalements S
+                INNER JOIN Utilisateurs U ON S.IdUtilisateur = U.IdUtilisateur
+                WHERE S.IdEquipement = @idEquipement
+
+                UNION ALL
+
+                SELECT C.DateChangement, 'Changement d''etat',
+                       C.AncienEtat || ' -> ' || C.NouvelEtat,
+                       'Non enregistre'
+                FROM ChangementsEtat C
+                WHERE C.IdEquipement = @idEquipement
+
+                ORDER BY DateEvenement DESC;
+            ";
+
+            using SqliteCommand commande = connexion.CreateCommand();
+            commande.CommandText = sql;
+            commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+
+            using SqliteDataReader lecteur = commande.ExecuteReader();
+            while (lecteur.Read())
+            {
+                historique.Add((lecteur.GetString(0), lecteur.GetString(1),
+                                lecteur.GetString(2), lecteur.GetString(3)));
+            }
+
+            return historique;
+        }
+
     }
 }
