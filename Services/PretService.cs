@@ -293,6 +293,20 @@ namespace GestionInventaire.Services
 
             string idEquipement = resultat.ToString()!;
 
+            // Recuperer l'ancien etat avant la modification.
+            commande.Parameters.Clear();
+            commande.CommandText = @"
+                SELECT Etat FROM Equipements
+                WHERE IdEquipement = @idEquipement;
+            ";
+            commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+
+            string? ancienEtat = commande.ExecuteScalar() as string;
+            if (ancienEtat == null)
+            {
+                return "Equipement introuvable.";
+            }
+
             // 3. Enregistrer la date de retour reelle
             commande.Parameters.Clear();
 
@@ -343,7 +357,25 @@ namespace GestionInventaire.Services
                 return "Impossible de modifier l'equipement.";
             }
 
-            // 6. Valider la transaction
+            // 6. Tracer le changement d'etat si necessaire.
+            if (ancienEtat != nouvelEtat)
+            {
+                commande.Parameters.Clear();
+                commande.CommandText = @"
+                    INSERT INTO ChangementsEtat
+                        (AncienEtat, NouvelEtat, DateChangement, IdEquipement)
+                    VALUES
+                        (@ancienEtat, @nouvelEtat, @dateChangement, @idEquipement);
+                ";
+                commande.Parameters.AddWithValue("@ancienEtat", ancienEtat);
+                commande.Parameters.AddWithValue("@nouvelEtat", nouvelEtat);
+                commande.Parameters.AddWithValue("@dateChangement",
+                    dateRetourReelle.ToString("yyyy-MM-dd HH:mm:ss"));
+                commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+                commande.ExecuteNonQuery();
+            }
+
+            // 7. Valider la transaction
             transaction.Commit();
 
             return "Retour enregistre avec succes.";
