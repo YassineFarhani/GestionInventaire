@@ -6,6 +6,8 @@ namespace GestionInventaire.Services
 {
     public class EquipementService
     {
+        // US01 - Rechercher un equipement
+        // Recherche par identifiant ou nom, avec correspondance partielle.
         public List<Equipement> RechercherEquipement(string recherche)
         {
             List<Equipement> equipements = new List<Equipement>();
@@ -60,6 +62,8 @@ namespace GestionInventaire.Services
 
             return equipements;
         }
+        // US02 - Consulter la fiche d'un equipement
+        // Retourne les informations de l'equipement ou null s'il est introuvable.
         public Equipement? ConsulterFicheEquipement(string idEquipement)
         {
             using SqliteConnection connexion = Database.GetConnection();
@@ -110,6 +114,8 @@ namespace GestionInventaire.Services
 
             return null;
         }
+        // US03 - Filtrer les equipements
+        // Filtre par categorie et par etat. Un critere vide est ignore.
         public List<Equipement> FiltrerEquipements(
     string categorie, string etat)
         {
@@ -174,6 +180,7 @@ namespace GestionInventaire.Services
                                              int idUtilisateur,
                                              string nouvelEtat)
         {
+            // Verifier que le nouvel etat est autorise pour une modification manuelle.
             if (nouvelEtat != "Disponible" &&
                 nouvelEtat != "En maintenance" &&
                 nouvelEtat != "Hors service")
@@ -262,6 +269,7 @@ namespace GestionInventaire.Services
                                          int idUtilisateur,
                                          string description)
         {
+            // Refuser un signalement sans description.
             if (string.IsNullOrWhiteSpace(description))
                 return "Description obligatoire.";
 
@@ -293,6 +301,7 @@ namespace GestionInventaire.Services
                     (Description, DateSignalement, IdEquipement, IdUtilisateur)
                 VALUES
                     (@description, @dateSignalement, @idEquipement, @idUtilisateur);";
+            // Enregistrer la description sans espaces superflus.
             commande.Parameters.AddWithValue("@description", description.Trim());
             commande.Parameters.AddWithValue("@dateSignalement",
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
@@ -308,6 +317,7 @@ namespace GestionInventaire.Services
         public List<(string Date, string Type, string Details,
                      string Utilisateur)> ConsulterHistorique(string idEquipement)
         {
+            // Regrouper les prets, retours, signalements et changements d'etat.
             var historique = new List<(string Date, string Type,
                                       string Details, string Utilisateur)>();
 
@@ -360,6 +370,7 @@ namespace GestionInventaire.Services
             using SqliteDataReader lecteur = commande.ExecuteReader();
             while (lecteur.Read())
             {
+                // Convertir chaque evenement SQL en element de l'historique.
                 historique.Add((lecteur.GetString(0), lecteur.GetString(1),
                                 lecteur.GetString(2), lecteur.GetString(3)));
             }

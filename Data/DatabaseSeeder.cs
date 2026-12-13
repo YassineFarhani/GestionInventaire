@@ -4,6 +4,7 @@ namespace GestionInventaire.Data
 {
     public class DatabaseSeeder
     {
+        // Insere les donnees initiales de demonstration dans la base SQLite.
         public static void InsererDonnees()
         {
             using SqliteConnection connexion =
@@ -11,9 +12,12 @@ namespace GestionInventaire.Data
 
             connexion.Open();
 
+            // Regroupe les insertions dans une transaction pour assurer leur coherence.
             using SqliteTransaction transaction =
                 connexion.BeginTransaction();
 
+            // INSERT OR IGNORE evite de reinserer les identifiants deja presents.
+            // Les donnees de reference sont inserees avant les equipements.
             string sql = @"
 
                 INSERT OR IGNORE INTO Utilisateurs
@@ -65,10 +69,12 @@ namespace GestionInventaire.Data
             using SqliteCommand commande =
                 connexion.CreateCommand();
 
+            // Associe les insertions a la transaction en cours.
             commande.Transaction = transaction;
             commande.CommandText = sql;
             commande.ExecuteNonQuery();
 
+            // Valide toutes les insertions apres leur execution.
             transaction.Commit();
 
             Console.WriteLine(

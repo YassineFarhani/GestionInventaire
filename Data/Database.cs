@@ -4,20 +4,24 @@ namespace GestionInventaire.Data
 {
     public class Database
     {
+        // Configure le fichier SQLite et active les contraintes de cles etrangeres.
         private static string connectionString =
             "Data Source=GestionInventaire.db;Foreign Keys=True";
 
+        // Cree et retourne une connexion SQLite qui sera ouverte par l'appelant.
         public static SqliteConnection GetConnection()
         {
             return new SqliteConnection(connectionString);
         }
 
+        // Initialise la base de donnees et cree les tables manquantes.
         public static void Initialiser()
         {
             using SqliteConnection connexion = GetConnection();
 
             connexion.Open();
 
+            // Definit les sept tables, leurs cles et leurs contraintes d'integrite.
             string sql = @"
 
                 CREATE TABLE IF NOT EXISTS Utilisateurs (
@@ -88,6 +92,7 @@ namespace GestionInventaire.Data
                 );
             ";
 
+            // Execute les instructions de creation des tables.
             using SqliteCommand commande = connexion.CreateCommand();
 
             commande.CommandText = sql;
