@@ -279,11 +279,13 @@ namespace GestionInventaire.Services
             using SqliteCommand commande = connexion.CreateCommand();
             commande.Transaction = transaction;
 
+            // Recuperer l'ancien etat et verifier l'existence de l'equipement.
             commande.CommandText = @"
-                SELECT COUNT(*) FROM Equipements
+                SELECT Etat FROM Equipements
                 WHERE IdEquipement = @idEquipement;";
             commande.Parameters.AddWithValue("@idEquipement", idEquipement);
-            if (Convert.ToInt32(commande.ExecuteScalar()) == 0)
+            string? ancienEtat = commande.ExecuteScalar() as string;
+            if (ancienEtat == null)
                 return "Equipement introuvable.";
 
             commande.Parameters.Clear();
@@ -303,11 +305,37 @@ namespace GestionInventaire.Services
                     (@description, @dateSignalement, @idEquipement, @idUtilisateur);";
             // Enregistrer la description sans espaces superflus.
             commande.Parameters.AddWithValue("@description", description.Trim());
-            commande.Parameters.AddWithValue("@dateSignalement",
-                DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            string dateSignalement = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            commande.Parameters.AddWithValue("@dateSignalement", dateSignalement);
             commande.Parameters.AddWithValue("@idEquipement", idEquipement);
             commande.Parameters.AddWithValue("@idUtilisateur", idUtilisateur);
             commande.ExecuteNonQuery();
+            // Passer automatiquement en maintenance et rendre indisponible.
+            if (ancienEtat != "En maintenance")
+            {
+                commande.Parameters.Clear();
+                commande.CommandText = @"
+                    UPDATE Equipements
+                    SET Etat = @nouvelEtat, Disponibilite = 0
+                    WHERE IdEquipement = @idEquipement;";
+                commande.Parameters.AddWithValue("@nouvelEtat", "En maintenance");
+                commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+                commande.ExecuteNonQuery();
+
+                // Tracer le changement d'etat dans la meme transaction.
+                commande.Parameters.Clear();
+                commande.CommandText = @"
+                    INSERT INTO ChangementsEtat
+                        (AncienEtat, NouvelEtat, DateChangement, IdEquipement)
+                    VALUES
+                        (@ancienEtat, @nouvelEtat, @dateChangement, @idEquipement);";
+                commande.Parameters.AddWithValue("@ancienEtat", ancienEtat);
+                commande.Parameters.AddWithValue("@nouvelEtat", "En maintenance");
+                commande.Parameters.AddWithValue("@dateChangement", dateSignalement);
+                commande.Parameters.AddWithValue("@idEquipement", idEquipement);
+                commande.ExecuteNonQuery();
+            }
+
             transaction.Commit();
 
             return "Signalement enregistre avec succes.";
